@@ -72,11 +72,15 @@ From the live catalogs returned by your local CLIs (excluding Section 2), priori
 | **Muse Ember 1.1** | `ember 1.1`, `muse-ember-1.1`, `meta/muse-ember-1.1:free`, `muse-ember-1.1-free` | Meta lightweight agentic model |
 | **Mistral 5 Nano** | `mistral-5-nano`, `mistral-5-0-nano`, `mistral 5 nano` | Prefer Mistral Vibe CLI (`vibe`) |
 
-## 6. Parallel Headless Execution, Monitoring & Failover Rules (All Tiers)
+## 6. Parallel Headless Execution, Guardrails, Monitoring & Failover Rules (All Tiers)
 
-1. **Parallel First**: Dispatch independent files, modules, components, and tests concurrently as background shell processes across working CLI workers. Never spawn detached external GUI terminal windows.
+1. **Parallel First & Shared Contracts**: Dispatch independent files, modules, components, and tests concurrently as background shell processes across working CLI workers (never spawn detached external GUI terminal windows). Lock down shared contracts (exact file paths, export names, type/API signatures) in every parallel prompt—or land shared types/interfaces first—to prevent contract drift.
 2. **File Isolation**: Partition scope strictly so no two workers modify the same file or overlapping code regions simultaneously.
-3. **Complete Non-Interactive Specifications**: Give every worker exact target file paths, requirements/constraints, Acceptance Criteria, and an explicit rule: *"Do not ask questions; implement directly within the assigned files only."*
+3. **Complete Non-Interactive Specifications & Mandatory Worker Guardrails**: Give every worker exact target file paths, requirements/constraints, Acceptance Criteria, and embed these non-negotiable rules in every worker prompt:
+   * *"Do not ask questions; implement directly within the assigned files only."*
+   * **One-Shot Execution Only**: Never run dev servers or `--watch` modes; run tests/checks one-shot only (`CI=true`, `--run`).
+   * **Timeouts, Non-Interactive Flags & Zero Stray Processes**: Include explicit timeouts (`curl --max-time 15`, `AbortSignal.timeout`, etc.) and `-y`/`--yes` on downloads/external commands; leave no background child processes holding `stdout`/`stderr` open.
+   * **Strict Boundaries**: Never run Git write commands (`git commit`, `git checkout`, `git reset`, `git clean`, `git stash` — read-only `status`/`diff` only); never install packages, touch lockfiles/shared configs, or run full project builds unless explicitly assigned; never read `node_modules`, `dist`/build outputs, `.git`, lockfiles, or binary files; leave no stray temp/debug files.
 4. **Isolated Logs & Exit-Code Capture**: Redirect each worker's `stdout`/`stderr` to its own temp log file and capture its exit code on completion:
    * **POSIX (bash/zsh)**:
      ```bash
@@ -85,21 +89,21 @@ From the live catalogs returned by your local CLIs (excluding Section 2), priori
      ```
    * **Windows PowerShell** (keep inside the agent's built-in shell—never spawn external windows):
      Use background jobs (`Start-Job` / agent async shell tasks) or redirected child processes writing to `$env:TEMP\hco-w1.log` and `$env:TEMP\hco-w1.exit`, recording each worker's PID/job ID.
-5. **3-Signal Progress & Hang Monitoring**:
+5. **3-Signal Progress & Deliverable-First Hang Cut**:
    * **PID Liveness**: Check whether the worker PID/job is still running (`ps -p $PID` / `Get-Process -Id $PID`). Once exited, inspect `hco-w<id>.exit` (`0` = success, non-`0` = failure).
-   * **Log Heartbeat**: Inspect log file size, last-modified timestamp, and tail (`tail -n 10` / `Get-Content -Tail 10`). Growing logs indicate active progress. If the process is alive but the log has not changed for **2–3 minutes** (likely an API stall or hidden prompt hang), treat it as hung: terminate the process, inspect the log tail, and apply the retry/failover policy.
+   * **Log Heartbeat & Deliverable-First Cut**: Inspect log file size, last-modified timestamp, and tail (`tail -n 10` / `Get-Content -Tail 10`). If the process is alive with no log or file changes for **2–3 minutes**, **inspect `git status` and expected deliverables first**: if all assigned files are already complete (stuck only on a lingering child process), terminate the worker process tree and proceed directly to Section 7 Verification instead of retrying. Otherwise terminate, inspect the log tail, and apply the retry/failover policy.
    * **Hard Timeout**: Cap each worker run (e.g., 5–10 minutes depending on task size) via CLI flags (`--time-limit`) or orchestrator supervision so runaway processes cannot block the session.
-6. **Failure Handling & Retry Policy**:
+6. **Failure Handling & Clean Failover**:
    * **Immediate disqualification (0 retries)** for this session on: rate limit (`429`), quota/credit exhaustion (`quota exceeded`, `insufficient_quota`, `402`/billing), auth/permission failure (`401`/`403`), or unavailable/disconnected model.
-   * **Transient errors** (timeout, hang, `502`/`503`/overloaded, network drop): terminate any hung process, retry up to **3 times** (with brief backoff), then disqualify for this session.
-   * On disqualification, immediately switch any unfinished task to another working model in the current tier (inspect `git status` / `git diff` first if partial edits occurred).
+   * **Transient errors** (timeout, unresolved hang, `502`/`503`/overloaded, network drop): terminate any hung process, retry up to **3 times** (with brief backoff), then disqualify for this session.
+   * **Clean Partial-State Recovery**: Before switching an unfinished task to another working model, inspect `git diff` on its assigned files—continue from partial edits only if clean, or revert broken half-edits (`git checkout -- <assigned-files>`) so the replacement worker starts clean.
 
 ## 7. Post-Run Verification & Re-Delegation Loop
 
 Because headless workers cannot be steered mid-flight, objective verification after exit is mandatory:
 
-1. **Scope & Diff Audit**: Run `git status` and `git diff` to confirm each worker touched only its assigned files and satisfied the specification.
-2. **Mechanical Verification**: As orchestrator, run the project's build, typecheck, linter, and test suite directly.
+1. **Objective Scope & Anti-No-Op Audit**: Never trust exit code `0` or a `"done"` message alone. Run `git status` and `git diff --stat` / `git diff` to confirm assigned files were actually modified/created, specifications were met, and no out-of-scope edits or stray untracked/temp files were left behind.
+2. **Mechanical Verification**: As orchestrator, run any required dependency installs plus the project's build, typecheck, linter, and test suite directly.
 3. **Fix Loop**: If diffs are incomplete or checks fail, extract the exact error output and file paths and re-delegate a targeted fix pass to a headless worker CLI (stepping up reasoning effort per Section 4, still never editing implementation code yourself).
 4. **Cleanup & Summary**: Remove temporary prompt/log/exit files and concisely report the CLIs/models/reasoning levels used, verification results, and final outcome.
 
