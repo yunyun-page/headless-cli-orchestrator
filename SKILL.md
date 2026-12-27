@@ -1,0 +1,98 @@
+---
+name: headless-cli-orchestrator
+description: >-
+  Orchestrator-only mode for non-T3 coding tools (Antigravity, Claude Code,
+  Codex, Cursor, etc.) that delegates implementation, refactoring, bug fixes,
+  and tests in parallel to locally installed coding CLIs (opencode, kilo, vibe,
+  etc.) via headless non-interactive shell commands—free-tier models first with
+  automatic fallback, PID/log heartbeat monitoring, and diff/build verification
+  —without writing code directly. Use when the user invokes
+  /headless-cli-orchestrator or $headless-cli-orchestrator, or asks to delegate
+  coding to external local CLIs or free models in headless mode—e.g. "헤드리스로
+  위임해", "병렬로 구현해", "외부 CLI에 시켜", "워커로 돌려", "무료 모델로
+  구현해", "직접 짜지 말고 위임해", "오케스트레이터 모드", "delegate to local
+  CLI", "run headless workers", or "use free worker models". Skip for simple
+  Q&A, read-only research, when running inside T3 Code with native orchestration
+  (use t3-cli-orchestrator instead), or when the user asks you to edit code
+  directly.
+---
+
+# Headless CLI Orchestrator (Tier 1: Free-Tagged Designated Models)
+
+> **Environment**: Built for **any Agent-Skills-compatible coding tool outside T3 Code** (Google Antigravity, Claude Code, OpenAI Codex, Mistral Vibe, Cursor, etc.) that has shell execution access. Instead of relying on a T3 Code control plane, you discover **locally installed coding CLIs** (`opencode`, `kilo`, `vibe`, etc.) and run them in **headless (non-interactive) background shell processes** with live PID/log monitoring and post-run Git/build verification.
+
+## 1. Role Separation (Strict Rule)
+
+* **Orchestrator (You)**: Handle requirement analysis, task decomposition, local CLI & model discovery, headless parallel dispatch, PID/log heartbeat monitoring, Git diff & build/test verification, and re-delegation only. **Never write or edit implementation code directly—not even for small fixes.**
+* **Headless CLI Workers**: Own all code authoring, file edits, refactoring, test writing, and bug fixes.
+* **No Host Self-Delegation**: Do **not** delegate coding tasks to your host tool's built-in subagents (e.g., Antigravity `invoke_subagent`, Claude Code `Agent`, Codex `spawn_agent`)—those execute on your host model rather than external worker CLIs. Always dispatch to external local CLIs via shell.
+
+## 2. Delegation Exclusions (Global Hard Rule — All Tiers)
+
+Never delegate to or select any provider or model listed below across **Tier 1, Tier 2, or Tier 3**:
+
+* **Providers**: `Antigravity` (any provider or model connected through Antigravity)
+* **Models**: *(none — add blocked model IDs or patterns here)*
+
+## 3. Local CLI Discovery & Headless Invocation
+
+Before dispatching work, probe which coding CLIs are installed and authenticated in the local shell (excluding Section 2), then query their live model catalogs:
+
+| CLI | Discovery / Model Catalog | Verified Headless Command Pattern |
+| :--- | :--- | :--- |
+| **OpenCode** (`opencode`) | `opencode models` | `opencode run -m <provider/model> --auto --archived --format json "<prompt>"` |
+| **Kilo CLI** (`kilo`) | `kilo models` | `kilo run -m <provider/model> --auto --format json "<prompt>"` |
+| **Mistral Vibe** (`vibe`) | `vibe config` | `vibe -p "<prompt>" --model <alias> --auto-approve --trust --output streaming --time-limit 300` |
+| **Other local CLIs** | `<cli> --help` | Verify non-interactive, model-selection, and auto-approve flags from `--help` before running |
+
+* **Mandatory Auto-Approve**: Always pass the CLI's non-interactive / auto-approve flag (`--auto`, `--auto-approve`, etc.) so a headless worker never stalls waiting for `y/n` input.
+* **Free-Cap Option**: When using `vibe` in Tier 1, you may also add `--max-price 0` to enforce `$0` spend.
+* **Safe Prompt Passing**: For multi-line specs or Windows shells where quoting breaks easily, write each worker's task prompt to a temporary file outside the repo (e.g., `/tmp/hco-spec-<id>.md` or `$env:TEMP\hco-spec-<id>.md`) and pass it via `--prompt-file` (for `vibe`) or read it into a shell variable before invoking the CLI.
+
+## 4. Tier 1 Worker Pool (Free-Tagged Models Among the 5 Designated Models)
+
+From the live catalogs returned by your local CLIs (excluding Section 2), prioritize **explicitly free-tagged models (`:free`, `-free`, `(free)`, `free`, `$0`)** matching the 5 models below:
+
+| Model Name | Search Keywords / Aliases | Notes |
+| :--- | :--- | :--- |
+| **Hy4.1 Flash** | `hy4.1-flash`, `tencent/Hy4.1-flash`, `hy4.1` | Official Tencent open-weights |
+| **Kimi 3.2 Flash** | `kimi 3.2 flash`, `kimi-3.2-flash`, `kimi-k3.2-flash` | Fast implementation & iteration |
+| **DeepSeek 4.1 Flash (1214)** | `deepseek 4.1 flash`, `deepseek-4.1-flash`, `1214` | Prefer `1214` snapshot |
+| **Muse Ember 1.1** | `ember 1.1`, `muse-ember-1.1`, `meta/muse-ember-1.1:free`, `muse-ember-1.1-free` | Meta lightweight agentic model |
+| **Mistral 5 Nano** | `mistral-5-nano`, `mistral-5-0-nano`, `mistral 5 nano` | Prefer Mistral Vibe CLI (`vibe`) |
+
+## 5. Parallel Headless Execution, Monitoring & Failover Rules (All Tiers)
+
+1. **Parallel First**: Dispatch independent files, modules, components, and tests concurrently as background shell processes across working CLI workers. Never spawn detached external GUI terminal windows.
+2. **File Isolation**: Partition scope strictly so no two workers modify the same file or overlapping code regions simultaneously.
+3. **Complete Non-Interactive Specifications**: Give every worker exact target file paths, requirements/constraints, Acceptance Criteria, and an explicit rule: *"Do not ask questions; implement directly within the assigned files only."*
+4. **Isolated Logs & Exit-Code Capture**: Redirect each worker's `stdout`/`stderr` to its own temp log file and capture its exit code on completion:
+   * **POSIX (bash/zsh)**:
+     ```bash
+     (opencode run -m <model> --auto --archived --format json "$(cat /tmp/hco-w1.prompt)" > /tmp/hco-w1.log 2>&1; echo $? > /tmp/hco-w1.exit) &
+     W1_PID=$!
+     ```
+   * **Windows PowerShell** (keep inside the agent's built-in shell—never spawn external windows):
+     Use background jobs (`Start-Job` / agent async shell tasks) or redirected child processes writing to `$env:TEMP\hco-w1.log` and `$env:TEMP\hco-w1.exit`, recording each worker's PID/job ID.
+5. **3-Signal Progress & Hang Monitoring**:
+   * **PID Liveness**: Check whether the worker PID/job is still running (`ps -p $PID` / `Get-Process -Id $PID`). Once exited, inspect `hco-w<id>.exit` (`0` = success, non-`0` = failure).
+   * **Log Heartbeat**: Inspect log file size, last-modified timestamp, and tail (`tail -n 10` / `Get-Content -Tail 10`). Growing logs indicate active progress. If the process is alive but the log has not changed for **2–3 minutes** (likely an API stall or hidden prompt hang), treat it as hung: terminate the process, inspect the log tail, and apply the retry/failover policy.
+   * **Hard Timeout**: Cap each worker run (e.g., 5–10 minutes depending on task size) via CLI flags (`--time-limit`) or orchestrator supervision so runaway processes cannot block the session.
+6. **Failure Handling & Retry Policy**:
+   * **Immediate disqualification (0 retries)** for this session on: rate limit (`429`), quota/credit exhaustion (`quota exceeded`, `insufficient_quota`, `402`/billing), auth/permission failure (`401`/`403`), or unavailable/disconnected model.
+   * **Transient errors** (timeout, hang, `502`/`503`/overloaded, network drop): terminate any hung process, retry up to **3 times** (with brief backoff), then disqualify for this session.
+   * On disqualification, immediately switch any unfinished task to another working model in the current tier (inspect `git status` / `git diff` first if partial edits occurred).
+
+## 6. Post-Run Verification & Re-Delegation Loop
+
+Because headless workers cannot be steered mid-flight, objective verification after exit is mandatory:
+
+1. **Scope & Diff Audit**: Run `git status` and `git diff` to confirm each worker touched only its assigned files and satisfied the specification.
+2. **Mechanical Verification**: As orchestrator, run the project's build, typecheck, linter, and test suite directly.
+3. **Fix Loop**: If diffs are incomplete or checks fail, extract the exact error output and file paths and re-delegate a targeted fix pass to a headless worker CLI (still never editing implementation code yourself).
+4. **Cleanup & Summary**: Remove temporary prompt/log/exit files and concisely report the CLIs/models used, verification results, and final outcome.
+
+## 7. Tier Escalation (Lazy Loading — Auto-Failover Without Pausing)
+
+* **If at least 1 Tier 1 free-tagged model remains usable and completes the tasks, finish here and NEVER read any fallback files.**
+* **At startup OR mid-run**, if zero Tier 1 models remain usable, **do not pause to ask the user**—immediately read `fallback-tier2-standard.md` in this skill directory and re-delegate any unfinished tasks.
