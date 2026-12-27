@@ -5,21 +5,22 @@ description: >-
   Codex, Cursor, etc.) that delegates implementation, refactoring, bug fixes,
   and tests in parallel to locally installed coding CLIs (opencode, kilo, vibe,
   etc.) via headless non-interactive shell commands—free-tier models first with
-  automatic fallback, PID/log heartbeat monitoring, and diff/build verification
-  —without writing code directly. Use when the user invokes
-  /headless-cli-orchestrator or $headless-cli-orchestrator, or asks to delegate
-  coding to external local CLIs or free models in headless mode—e.g. "헤드리스로
-  위임해", "병렬로 구현해", "외부 CLI에 시켜", "워커로 돌려", "무료 모델로
-  구현해", "직접 짜지 말고 위임해", "오케스트레이터 모드", "delegate to local
-  CLI", "run headless workers", or "use free worker models". Skip for simple
-  Q&A, read-only research, when running inside T3 Code with native orchestration
-  (use t3-cli-orchestrator instead), or when the user asks you to edit code
+  full-permission auto-approve, auto-scaled reasoning effort, automatic
+  fallback, PID/log heartbeat monitoring, and diff/build verification—without
+  writing code directly. Use when the user invokes /headless-cli-orchestrator
+  or $headless-cli-orchestrator, or asks to delegate coding to external local
+  CLIs or free models in headless mode—e.g. "헤드리스로 위임해", "병렬로
+  구현해", "외부 CLI에 시켜", "워커로 돌려", "무료 모델로 구현해", "직접 짜지
+  말고 위임해", "오케스트레이터 모드", "delegate to local CLI", "run headless
+  workers", or "use free worker models". Skip for simple Q&A, read-only
+  research, when running inside T3 Code with native orchestration (use
+  t3-cli-orchestrator instead), or when the user asks you to edit code
   directly.
 ---
 
 # Headless CLI Orchestrator (Tier 1: Free-Tagged Designated Models)
 
-> **Environment**: Built for **any Agent-Skills-compatible coding tool outside T3 Code** (Google Antigravity, Claude Code, OpenAI Codex, Mistral Vibe, Cursor, etc.) that has shell execution access. Instead of relying on a T3 Code control plane, you discover **locally installed coding CLIs** (`opencode`, `kilo`, `vibe`, etc.) and run them in **headless (non-interactive) background shell processes** with live PID/log monitoring and post-run Git/build verification.
+> **Environment**: Built for **any Agent-Skills-compatible coding tool outside T3 Code** (Google Antigravity, Claude Code, OpenAI Codex, Mistral Vibe, Cursor, etc.) that has shell execution access. Instead of relying on a T3 Code control plane, you discover **locally installed coding CLIs** (`opencode`, `kilo`, `vibe`, etc.) and run them in **headless (non-interactive) background shell processes** with full-permission auto-approve, auto-scaled reasoning effort, live PID/log monitoring, and post-run Git/build verification.
 
 ## 1. Role Separation (Strict Rule)
 
@@ -34,22 +35,32 @@ Never delegate to or select any provider or model listed below across **Tier 1, 
 * **Providers**: `Antigravity` (any provider or model connected through Antigravity)
 * **Models**: *(none — add blocked model IDs or patterns here)*
 
-## 3. Local CLI Discovery & Headless Invocation
+## 3. Local CLI Discovery, Full Permissions & Headless Invocation
 
-Before dispatching work, probe which coding CLIs are installed and authenticated in the local shell (excluding Section 2), then query their live model catalogs:
+Before dispatching work, probe which coding CLIs are installed and authenticated in the local shell (excluding Section 2), then query their live model catalogs and supported options:
 
-| CLI | Discovery / Model Catalog | Verified Headless Command Pattern |
+| CLI | Discovery / Model Catalog | Verified Headless Command Pattern (Full Permissions + Optional Reasoning) |
 | :--- | :--- | :--- |
-| **OpenCode** (`opencode`) | `opencode models` | `opencode run -m <provider/model> --auto --archived --format json "<prompt>"` |
-| **Kilo CLI** (`kilo`) | `kilo models` | `kilo run -m <provider/model> --auto --format json "<prompt>"` |
-| **Mistral Vibe** (`vibe`) | `vibe config` | `vibe -p "<prompt>" --model <alias> --auto-approve --trust --output streaming --time-limit 300` |
-| **Other local CLIs** | `<cli> --help` | Verify non-interactive, model-selection, and auto-approve flags from `--help` before running |
+| **OpenCode** (`opencode`) | `opencode models` | `opencode run -m <provider/model[#variant]> --auto --archived --format json "<prompt>"` |
+| **Kilo CLI** (`kilo`) | `kilo models` | `kilo run -m <provider/model> --auto [--variant <level>] --format json "<prompt>"` |
+| **Mistral Vibe** (`vibe`) | `vibe config` | `vibe -p "<prompt>" --model <alias> --auto-approve --trust [--thinking <level>] --output streaming --time-limit 300` |
+| **Other local CLIs** (`codex`, `claude`, etc.) | `<cli> --help` | Verify headless prompt, full-permission/auto-approve, model, and reasoning/thinking flags from `--help` before running |
 
-* **Mandatory Auto-Approve**: Always pass the CLI's non-interactive / auto-approve flag (`--auto`, `--auto-approve`, etc.) so a headless worker never stalls waiting for `y/n` input.
+* **Mandatory Full-Permission / Auto-Approve Flags**: Always pass the CLI's full-permission / non-interactive auto-approve flags (`--auto`, `--auto-approve --trust`, or equivalent verified via `--help`) so headless workers never stall waiting for `y/n` approval prompts.
 * **Free-Cap Option**: When using `vibe` in Tier 1, you may also add `--max-price 0` to enforce `$0` spend.
 * **Safe Prompt Passing**: For multi-line specs or Windows shells where quoting breaks easily, write each worker's task prompt to a temporary file outside the repo (e.g., `/tmp/hco-spec-<id>.md` or `$env:TEMP\hco-spec-<id>.md`) and pass it via `--prompt-file` (for `vibe`) or read it into a shell variable before invoking the CLI.
 
-## 4. Tier 1 Worker Pool (Free-Tagged Models Among the 5 Designated Models)
+## 4. Auto-Scaled Reasoning Effort (All Tiers)
+
+Dynamically match each subtask's complexity to the worker CLI's reasoning/thinking flag:
+
+* **Low (`low` / `minimal`)**: Trivial edits—typos, copy tweaks, formatting, boilerplate, small single-file updates.
+* **Medium (`medium`)**: Standard feature implementation, single-module/component authoring, unit tests, well-scoped bug fixes.
+* **High (`high` / `xhigh` / `max`)**: Multi-file architecture changes, tricky concurrency/state/security debugging, complex refactoring.
+* **Retry Escalation**: When re-delegating a task after failed verification/tests, step the reasoning effort up by one level (`low → medium → high`) if supported.
+* **Compatibility Guard**: Check supported variants/levels from the CLI's catalog or `--help` first and map to the closest valid level (`opencode`: `-m provider/model#variant`, `kilo`: `--variant <level>`, `vibe`: `--thinking <level>`). If a CLI or model does not support reasoning tuning (common on some Flash/Nano models), omit the flag cleanly so invocation never fails.
+
+## 5. Tier 1 Worker Pool (Free-Tagged Models Among the 5 Designated Models)
 
 From the live catalogs returned by your local CLIs (excluding Section 2), prioritize **explicitly free-tagged models (`:free`, `-free`, `(free)`, `free`, `$0`)** matching the 5 models below:
 
@@ -61,7 +72,7 @@ From the live catalogs returned by your local CLIs (excluding Section 2), priori
 | **Muse Ember 1.1** | `ember 1.1`, `muse-ember-1.1`, `meta/muse-ember-1.1:free`, `muse-ember-1.1-free` | Meta lightweight agentic model |
 | **Mistral 5 Nano** | `mistral-5-nano`, `mistral-5-0-nano`, `mistral 5 nano` | Prefer Mistral Vibe CLI (`vibe`) |
 
-## 5. Parallel Headless Execution, Monitoring & Failover Rules (All Tiers)
+## 6. Parallel Headless Execution, Monitoring & Failover Rules (All Tiers)
 
 1. **Parallel First**: Dispatch independent files, modules, components, and tests concurrently as background shell processes across working CLI workers. Never spawn detached external GUI terminal windows.
 2. **File Isolation**: Partition scope strictly so no two workers modify the same file or overlapping code regions simultaneously.
@@ -83,16 +94,16 @@ From the live catalogs returned by your local CLIs (excluding Section 2), priori
    * **Transient errors** (timeout, hang, `502`/`503`/overloaded, network drop): terminate any hung process, retry up to **3 times** (with brief backoff), then disqualify for this session.
    * On disqualification, immediately switch any unfinished task to another working model in the current tier (inspect `git status` / `git diff` first if partial edits occurred).
 
-## 6. Post-Run Verification & Re-Delegation Loop
+## 7. Post-Run Verification & Re-Delegation Loop
 
 Because headless workers cannot be steered mid-flight, objective verification after exit is mandatory:
 
 1. **Scope & Diff Audit**: Run `git status` and `git diff` to confirm each worker touched only its assigned files and satisfied the specification.
 2. **Mechanical Verification**: As orchestrator, run the project's build, typecheck, linter, and test suite directly.
-3. **Fix Loop**: If diffs are incomplete or checks fail, extract the exact error output and file paths and re-delegate a targeted fix pass to a headless worker CLI (still never editing implementation code yourself).
-4. **Cleanup & Summary**: Remove temporary prompt/log/exit files and concisely report the CLIs/models used, verification results, and final outcome.
+3. **Fix Loop**: If diffs are incomplete or checks fail, extract the exact error output and file paths and re-delegate a targeted fix pass to a headless worker CLI (stepping up reasoning effort per Section 4, still never editing implementation code yourself).
+4. **Cleanup & Summary**: Remove temporary prompt/log/exit files and concisely report the CLIs/models/reasoning levels used, verification results, and final outcome.
 
-## 7. Tier Escalation (Lazy Loading — Auto-Failover Without Pausing)
+## 8. Tier Escalation (Lazy Loading — Auto-Failover Without Pausing)
 
 * **If at least 1 Tier 1 free-tagged model remains usable and completes the tasks, finish here and NEVER read any fallback files.**
 * **At startup OR mid-run**, if zero Tier 1 models remain usable, **do not pause to ask the user**—immediately read `fallback-tier2-standard.md` in this skill directory and re-delegate any unfinished tasks.
