@@ -13,9 +13,9 @@ Among live models in the local CLI catalogs already discovered in Tier 1 (`openc
 2. **Any Remaining Working Local CLI Model (Catch-All)**:
    * If no available model matches the Pareto criteria—or all Pareto-ranked candidates fail—immediately fall back to **any remaining responsive non-excluded local CLI model** so execution continues without stalling.
 3. **Chain Failover**:
-   * Follow the Headless Monitoring, Failure Handling & Retry Policy in `SKILL.md` Section 5. Whenever a selected Tier 3 model is disqualified, terminate any hung process, check `git status`/`git diff`, and immediately cascade unfinished tasks to the next highest-ranked candidate.
+   * Follow the Headless Monitoring, Failure Handling & Retry Policy in `SKILL.md` Section 6. Whenever a selected Tier 3 model is disqualified, terminate any hung process, check `git status`/`git diff`, and immediately cascade unfinished tasks to the next highest-ranked candidate.
 
 ## 2. Execution & Final Halt Condition
 
-* Proceed immediately under `SKILL.md` rules (role separation, no host self-delegation, headless auto-approve execution, parallel file isolation, PID/log heartbeat monitoring, and post-run Git/build verification) and briefly include the **Tier 3 selected CLI, model name(s), and selection rationale** in the final report.
+* Proceed immediately under `SKILL.md` rules (role separation, no host self-delegation, full-permission auto-approve flags, auto-scaled reasoning effort per Section 4, parallel file isolation, PID/log heartbeat monitoring, and post-run Git/build verification) and briefly include the **Tier 3 selected CLI, model name(s), reasoning effort level(s), and selection rationale** in the final report.
 * **Final Halt**: Stop and report current local CLI/model status to the user **only** when zero responsive non-excluded models remain after exhausting all available candidates.

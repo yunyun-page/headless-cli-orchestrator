@@ -11,8 +11,8 @@
    * **Muse Ember 1.1** (`muse-ember-1.1`, `meta/muse-ember-1.1`)
    * **Mistral 5 Nano** (`mistral-5-nano`, `mistral-5-0-nano`)
    *(Note: if invoking `vibe`, omit `--max-price 0` in Tier 2 so standard paid/untagged models can execute.)*
-2. **Cross-Model Failover**: Follow the Headless Monitoring, Failure Handling & Retry Policy in `SKILL.md` Section 5. When a model is disqualified, terminate any hung process, inspect `git status`/`git diff` for partial edits, and immediately re-delegate unfinished tasks to another working model among the remaining designated models.
-3. **Preserve Core Rules & Exclusions**: Strictly enforce role separation (never edit code directly, no host self-delegation), **Delegation Exclusions (`SKILL.md` Section 2)**, auto-approve flags, parallel execution, file isolation, PID/log heartbeat monitoring, and post-run Git/build verification.
+2. **Cross-Model Failover**: Follow the Headless Monitoring, Failure Handling & Retry Policy in `SKILL.md` Section 6. When a model is disqualified, terminate any hung process, inspect `git status`/`git diff` for partial edits, and immediately re-delegate unfinished tasks to another working model among the remaining designated models.
+3. **Preserve Core Rules & Settings**: Strictly enforce role separation (never edit code directly, no host self-delegation), **Delegation Exclusions (`SKILL.md` Section 2)**, **Full-Permission Flags (`SKILL.md` Section 3)**, **Auto-Scaled Reasoning Effort (`SKILL.md` Section 4)**, parallel execution, file isolation, PID/log heartbeat monitoring, and post-run Git/build verification.
 4. **Explicit Reporting**: Briefly note in the final report that execution fell back to Tier 2 standard models because Tier 1 free-tagged models were unavailable.
 
 ## 2. Next-Tier Escalation
