@@ -1,7 +1,7 @@
 # headless-cli-orchestrator
 
 > Orchestrator-only Agent Skill for **non-T3 coding tools** (Antigravity, Claude Code, Codex, Mistral Vibe, Cursor) — parallel headless local CLI delegation, full-permission auto-approve, auto-scaled reasoning effort, and 3-tier lazy fallback.  
-> Same workflow inside T3 Code (MCP & ACP) → [t3-cli-orchestrator](https://github.com/yunyun-page/t3-cli-orchestrator) (only the transport differs: headless shell vs. T3 MCP/ACP).
+> Same workflow, different transport: [t3-cli-orchestrator](https://github.com/yunyun-page/t3-cli-orchestrator) (T3 Code) · [mcp-acp-cli-orchestrator](https://github.com/yunyun-page/mcp-acp-cli-orchestrator) (Standard MCP/ACP)
 
 <details open>
 <summary><b>🇺🇸 English</b></summary>
@@ -40,7 +40,7 @@ git clone https://github.com/yunyun-page/headless-cli-orchestrator.git ~/.agents
 ## 핵심 요약
 
 - **오케스트레이터 전용 (자기 위임 금지)**: 코드를 직접 편집하거나 호스트 내장 서브에이전트에 넘기지 않고, 로컬 외부 CLI(`opencode`, `kilo`, `vibe` 등)에 셸로 병렬 위임합니다.
-- **동일 작동 · 통신 방식만 분리**: [t3-cli-orchestrator](https://github.com/yunyun-page/t3-cli-orchestrator)와 작동 방식·규칙은 동일하며 통신 계층(헤드리스 셸 vs. T3 MCP/ACP)만 다릅니다.
+- **동일 작동 · 통신 방식만 분리**: [t3-cli-orchestrator](https://github.com/yunyun-page/t3-cli-orchestrator)(T3 Code) 및 [mcp-acp-cli-orchestrator](https://github.com/yunyun-page/mcp-acp-cli-orchestrator)(표준 MCP/ACP)와 작동 방식·규칙은 동일하며 통신 계층(헤드리스 셸)만 다릅니다.
 - **풀 권한 & 추론 강도 자동 조절**: 자동 승인 플래그(`--auto`, `--auto-approve --trust`)로 `y/n` 멈춤을 방지하고, 난이도별 `low` / `medium` / `high` 추론 강도(`#variant`, `--variant`, `--thinking`)를 자동 매핑합니다(재위임 시 상향, 미지원 시 생략).
 - **실시간 감시 & 사후 검증**: 워커별 `.log`/`.exit`·PID·로그 하트비트로 2~3분 무응답 행(hang)을 감지·종료하고, 완료 후 `git diff`와 빌드/린트/테스트로 검증합니다.
 - **3-Tier Lazy Fallback**: Tier 1 지정 5개 무료 모델(`SKILL.md`) → Tier 2 표준 ID(`fallback-tier2-standard.md`) → Tier 3 Pareto Frontier / 잔여 가용 CLI(`fallback-tier3-pareto.md`).
