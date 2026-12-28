@@ -54,7 +54,7 @@ Prioritize **explicitly free-tagged IDs (`:free`, `-free`, `(free)`, `free`, `$0
 
 ## 4. Parallel Execution, Guardrails, Monitoring & Failover (All Tiers)
 
-1. **Parallel & Contract-First**: Dispatch independent scopes concurrently in the background (never spawn detached GUI console windows; cap at **3–5 concurrent workers, 1–2 per model/provider** and queue extras to avoid free-tier `429` bursts) with strict file isolation. Fix shared contracts (paths, exports, types/API signatures) across prompts—or land shared types first.
+1. **Parallel & Contract-First**: Dispatch independent scopes concurrently in the background (never spawn detached GUI console windows; spread **1 worker per distinct provider/model first**, at most **5 concurrent** total—assign a 2nd concurrent task to a provider only after all distinct working providers are busy, and queue extras to avoid free-tier `429` bursts) with strict file isolation. Fix shared contracts (paths, exports, types/API signatures) across prompts—or land shared types first.
 2. **Mandatory Worker Prompt Guardrails** (embed in every task with exact paths, constraints, Acceptance Criteria):
    * *"Do not ask questions; edit assigned files only."*
    * **One-shot only**: No dev servers or `--watch`; run tests one-shot (`CI=true`, `--run`).
